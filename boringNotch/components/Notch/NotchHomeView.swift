@@ -271,13 +271,15 @@ struct MusicSliderView: View {
     let playbackRate: Double
     let isPlaying: Bool
     var onValueChange: (Double) -> Void
+    @State private var baseElapsedAtTimestamp: Double = 0
 
     var currentElapsedTime: Double {
-        // A small buffer is needed to ensure a meaningful difference between the two dates
-        guard !dragging, timestampDate.timeIntervalSince(lastDragged) > -1 else { return sliderValue }
-        let timeDifference = isPlaying ? currentDate.timeIntervalSince(timestampDate) : 0
-        let elapsed = elapsedTime + (timeDifference * playbackRate)
-        return min(elapsed, duration)
+    guard !dragging else { return sliderValue }
+    let referenceDate = (timestampDate == .distantPast ? Date() : timestampDate)
+    let timeDifference = isPlaying ? max(0, currentDate.timeIntervalSince(referenceDate)) : 0
+    let elapsed = baseElapsedAtTimestamp + (timeDifference * playbackRate)
+    if duration <= 0 { return elapsed }
+    return min(max(0, elapsed), duration)
     }
 
     var body: some View {
@@ -304,7 +306,19 @@ struct MusicSliderView: View {
             .font(.caption)
         }
         .onChange(of: currentDate) {
-            sliderValue = currentElapsedTime
+            let newValue = currentElapsedTime
+            if abs(newValue - sliderValue) > 0.05 { // minimal step to reduce unnecessary renders
+                sliderValue = newValue
+            }
+        }
+        .onChange(of: elapsedTime) { _, newValue in
+            // Reset base when backend elapsed changes (e.g., track change or seek)
+            baseElapsedAtTimestamp = newValue
+        }
+        .onAppear { baseElapsedAtTimestamp = elapsedTime }
+        .onChange(of: timestampDate) { _, newValue in
+            if newValue == .distantPast { return }
+            baseElapsedAtTimestamp = elapsedTime
         }
     }
 

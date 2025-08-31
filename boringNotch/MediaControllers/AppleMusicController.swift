@@ -27,6 +27,12 @@ class AppleMusicController: MediaControllerProtocol {
         Task {
             if isActive() {
                 await updatePlaybackInfo()
+                // Ensure timestamp is not distantPast after initial fetch
+                if playbackState.lastUpdated == .distantPast {
+                    var s = playbackState
+                    s.lastUpdated = Date()
+                    playbackState = s
+                }
             }
         }
     }
@@ -118,6 +124,7 @@ class AppleMusicController: MediaControllerProtocol {
         let repeatModeValue = descriptor.atIndex(8)?.int32Value ?? 0
         updatedState.repeatMode = RepeatMode(rawValue: Int(repeatModeValue)) ?? .off
         updatedState.artwork = descriptor.atIndex(9)?.data as Data?
+    updatedState.lastUpdated = Date()
 
         self.playbackState = updatedState
     }
