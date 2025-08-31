@@ -44,6 +44,7 @@ class MusicManager: ObservableObject {
     @Published var playbackRate: Double = 1
     @Published var isShuffled: Bool = false
     @Published var repeatMode: RepeatMode = .off
+    @Published var isFavorite: Bool = false
     @ObservedObject var coordinator = BoringViewCoordinator.shared
     @Published var usingAppIconForArtwork: Bool = false
 
@@ -266,6 +267,10 @@ class MusicManager: ObservableObject {
             self.repeatMode = state.repeatMode
         }
         
+        if state.isFavorite != self.isFavorite {
+            self.isFavorite = state.isFavorite
+        }
+        
         self.timestampDate = state.lastUpdated
     }
 
@@ -377,6 +382,13 @@ class MusicManager: ObservableObject {
     func toggleRepeat() {
         Task {
             await activeController?.toggleRepeat()
+        }
+    }
+    
+    func toggleFavorite() {
+        print("🎵 MusicManager: toggleFavorite called")
+        Task {
+            await activeController?.toggleFavorite()
         }
     }
     

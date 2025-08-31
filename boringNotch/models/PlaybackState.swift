@@ -26,4 +26,6 @@ struct PlaybackState {
     var repeatMode: RepeatMode = .off
     var lastUpdated: Date = Date.distantPast
     var artwork: Data?
+    // Indicates whether the current track is marked as a user favorite (starred / loved)
+    var isFavorite: Bool = false
 }

@@ -19,6 +19,13 @@ protocol MediaControllerProtocol: ObservableObject {
     func togglePlay() async
     func toggleShuffle() async
     func toggleRepeat() async
+    // Toggle favorite (star / love) state for the current track when supported.
+    func toggleFavorite() async
     func isActive() -> Bool
     func updatePlaybackInfo() async
+}
+
+extension MediaControllerProtocol {
+    // Default implementation for controllers that don't yet support favorites
+    func toggleFavorite() async { }
 }

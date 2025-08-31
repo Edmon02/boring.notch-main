@@ -31,11 +31,15 @@ struct AlbumArtView: View {
     let albumArtNamespace: Namespace.ID
 
     var body: some View {
-        ZStack(alignment: .bottomTrailing) {
-            if Defaults[.lightingEffect] {
-                albumArtBackground
+        ZStack(alignment: .topTrailing) {
+            ZStack(alignment: .bottomTrailing) {
+                if Defaults[.lightingEffect] {
+                    albumArtBackground
+                }
+                albumArtButton
             }
-            albumArtButton
+            // Favorite star button positioned in top-right corner
+            favoriteStarButton
         }
     }
 
@@ -93,6 +97,38 @@ struct AlbumArtView: View {
                 .offset(x: 10, y: 10)
                 .transition(.scale.combined(with: .opacity).animation(.bouncy.delay(0.3)))
         }
+    }
+    
+    @ViewBuilder
+    private var favoriteStarButton: some View {
+        Button {
+            print("🎵 UI: Star button tapped!")
+            musicManager.toggleFavorite()
+        } label: {
+            ZStack {
+                // Larger hit area
+                Circle()
+                    .fill(Color.clear)
+                    .frame(width: 44, height: 44)
+                
+                // Visual background
+                Circle()
+                    .fill(.black.opacity(0.4))
+                    .frame(width: 32, height: 32)
+                
+                // Star icon
+                Image(systemName: musicManager.isFavorite ? "star.fill" : "star")
+                    .font(.title2)
+                    .foregroundColor(musicManager.isFavorite ? .red : .white)
+                    .scaleEffect(musicManager.isFavorite ? 1.1 : 1.0)
+                    .animation(.spring(response: 0.4, dampingFraction: 0.6), value: musicManager.isFavorite)
+            }
+        }
+        .buttonStyle(PlainButtonStyle())
+        .offset(x: -8, y: 8)
+        .opacity(vm.notchState == .open ? 1 : 0)
+        .scaleEffect(vm.notchState == .open ? 1 : 0.5)
+        .animation(.spring(response: 0.5, dampingFraction: 0.7).delay(0.2), value: vm.notchState)
     }
 }
 

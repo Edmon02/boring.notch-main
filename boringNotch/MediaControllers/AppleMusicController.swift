@@ -104,6 +104,48 @@ class AppleMusicController: MediaControllerProtocol {
         }
     }
     
+    func toggleFavorite() async {
+        print("🎵 AppleMusicController: toggleFavorite called")
+        
+        // Apple Music uses the 'loved' property. This toggles between loved and not loved.
+        let script = """
+        tell application "Music"
+            try
+                if exists current track then
+                    set t to current track
+                    set currentLoved to loved of t
+                    if currentLoved then
+                        set loved of t to false
+                    else
+                        set loved of t to true
+                    end if
+                    set newLoved to loved of t
+                    return newLoved
+                else
+                    return false
+                end if
+            on error errMsg
+                return false
+            end try
+        end tell
+        """
+        
+        do {
+            if let descriptor = try await AppleScriptHelper.execute(script) {
+                let loved = descriptor.booleanValue
+                print("🎵 AppleMusicController: toggleFavorite result = \(loved)")
+                
+                var updated = playbackState
+                updated.isFavorite = loved
+                playbackState = updated
+            } else {
+                print("🎵 AppleMusicController: toggleFavorite failed - no descriptor returned")
+            }
+        } catch {
+            print("🎵 AppleMusicController: toggleFavorite error - \(error)")
+        }
+    }
+    
     func isActive() -> Bool {
         let runningApps = NSWorkspace.shared.runningApplications
         return runningApps.contains { $0.bundleIdentifier == "com.apple.Music" }
@@ -124,7 +166,11 @@ class AppleMusicController: MediaControllerProtocol {
         let repeatModeValue = descriptor.atIndex(8)?.int32Value ?? 0
         updatedState.repeatMode = RepeatMode(rawValue: Int(repeatModeValue)) ?? .off
         updatedState.artwork = descriptor.atIndex(9)?.data as Data?
-    updatedState.lastUpdated = Date()
+        // Loved state (favorite)
+        if descriptor.numberOfItems >= 10 {
+            updatedState.isFavorite = descriptor.atIndex(10)?.booleanValue ?? false
+        }
+        updatedState.lastUpdated = Date()
 
         self.playbackState = updatedState
     }
@@ -149,6 +195,10 @@ class AppleMusicController: MediaControllerProtocol {
                 set trackDuration to duration of current track
                 set shuffleState to shuffle enabled
                 set repeatState to song repeat
+                set lovedState to false
+                try
+                    set lovedState to loved of current track
+                end try
                 if repeatState is off then
                     set repeatValue to 0
                 else if repeatState is all then
@@ -162,9 +212,9 @@ class AppleMusicController: MediaControllerProtocol {
                 on error
                     set artData to ""
                 end try
-                return {playerState, currentTrackName, currentTrackArtist, currentTrackAlbum, trackPosition, trackDuration, shuffleState, repeatValue, artData}
+                return {playerState, currentTrackName, currentTrackArtist, currentTrackAlbum, trackPosition, trackDuration, shuffleState, repeatValue, artData, lovedState}
             on error
-                return {false, "Not Playing", "Unknown", "Unknown", 0, 0, false, 0, ""}
+                return {false, "Not Playing", "Unknown", "Unknown", 0, 0, false, 0, "", false}
             end try
         end tell
         """
